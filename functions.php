@@ -52,3 +52,17 @@ foreach (glob(get_template_directory() . "/app/api/*.php") as $filename) {
 
 // (Optional) Register Carbon Fields.
 // require_once  'app/carbon-fields.php';
+
+add_action('template_redirect', function () {
+    $frontend_url = defined('APP_FRONTEND') ? APP_FRONTEND : 'http://localhost:3000';
+    $is_graphql = defined('GRAPHQL_HTTP_REQUEST') && GRAPHQL_HTTP_REQUEST;
+
+    if ( ! is_admin() && ! is_feed() && ! wp_is_json_request() && ! $is_graphql ) {
+        $redirect_url = rtrim($frontend_url, '/');
+        $request_uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+        $redirect_url .= $request_uri;
+
+        wp_redirect( $redirect_url, 301 );
+        exit;
+    }
+});

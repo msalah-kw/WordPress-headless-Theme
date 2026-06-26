@@ -30,7 +30,7 @@ class Category_List_Rest extends WP_REST_Controller
   {
 
     $this->namespace = 'example/v1';
-    $this->rest_base = 'login';
+    $this->rest_base = 'categories';
   }
   /**
    * Register the routes for the objects of the controller.
@@ -94,7 +94,10 @@ class Category_List_Rest extends WP_REST_Controller
   {
 
     $cat_order = get_option('category_order');
-    $data = get_categories();
+    $data = get_categories( array(
+      'number' => 100,
+      'hide_empty' => true
+    ) );
     $res = [];
     if ($cat_order) {
       $index = 0;

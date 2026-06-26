@@ -4,6 +4,20 @@
  * Add Gutenberg Object to Wp-json
  */
 
+// Cache blocks on save to avoid parsing on every API request.
+add_action('save_post', function ($post_id, $post, $update) {
+    if (wp_is_post_revision($post_id) || empty($post->post_content)) {
+        return;
+    }
+    
+    if (has_blocks($post->post_content)) {
+        $blocks = parse_blocks($post->post_content);
+        update_post_meta($post_id, '_cached_gutenberg_blocks', $blocks);
+    } else {
+        delete_post_meta($post_id, '_cached_gutenberg_blocks');
+    }
+}, 10, 3);
+
 add_action(
   'rest_api_init',
   function () {
@@ -20,13 +34,9 @@ add_action(
           'blocks',
           [
             'get_callback' => function (array $post) {
-              $allPostData = get_post($post['id']);
-              if (empty($allPostData) || empty($allPostData->post_content)) {
-                  return [];
-              }
-              // Only parse if it actually has blocks to avoid unnecessary processing
-              if (has_blocks($allPostData->post_content)) {
-                  return parse_blocks($allPostData->post_content);
+              $cached_blocks = get_post_meta($post['id'], '_cached_gutenberg_blocks', true);
+              if (!empty($cached_blocks)) {
+                  return $cached_blocks;
               }
               return [];
             },
